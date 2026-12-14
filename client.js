@@ -1269,14 +1269,14 @@ window.__ModuleLoader__.load({
     const RUN_STYLE = `
 /* Dock: the chip and the manual switch sit at the right edge of the chat row. */
 .csddrun-dock {
-  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
   /* Full-width row with right-aligned content: the slot host does not have to be
      a flex container for the chip to sit at the right edge of the composer. */
   width: 100%; max-width: 100%; box-sizing: border-box;
   padding: 0 var(--dsh-composer-side-clearance, 16px);
   font-size: 12.5px; line-height: 18px;
 }
-.csddrun-dock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.csddrun-dock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-start; }
 .csddrun-chip {
   display: flex; align-items: center; gap: 8px; min-width: 0;
   padding: 4px 8px 4px 10px;
