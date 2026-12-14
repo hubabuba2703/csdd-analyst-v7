@@ -106,10 +106,10 @@ function normalizeRepository(input, previous) {
   const gitIn = source.git && typeof source.git === 'object' ? source.git : prior.git ?? {}
   const localIn = source.local && typeof source.local === 'object' ? source.local : prior.local ?? {}
   const name = String(source.name ?? prior.name ?? '').trim()
-  if (name === '') throw new Error('РЈРєР°Р¶РёС‚Рµ РЅР°Р·РІР°РЅРёРµ СЂРµРїРѕР·РёС‚РѕСЂРёСЏ')
-  if (name.length > 120) throw new Error('РќР°Р·РІР°РЅРёРµ РґР»РёРЅРЅРµРµ 120 СЃРёРјРІРѕР»РѕРІ')
+  if (name === '') throw new Error('Укажите название репозитория')
+  if (name.length > 120) throw new Error('Название длиннее 120 символов')
   const role = String(source.role ?? prior.role ?? 'code').trim()
-  if (!ROLES.includes(role)) throw new Error(`РќРµРёР·РІРµСЃС‚РЅР°СЏ СЂРѕР»СЊ: ${role}`)
+  if (!ROLES.includes(role)) throw new Error(`Неизвестная роль: ${role}`)
   const priorGit = prior.git && typeof prior.git === 'object' ? prior.git : {}
   const priorLocal = prior.local && typeof prior.local === 'object' ? prior.local : {}
   const nextUrl = String(gitIn.url ?? '').trim()
@@ -146,10 +146,10 @@ function normalizeRepository(input, previous) {
     bytes: keptNumber(localIn, priorLocal, localTargetChanged, 'bytes'),
     bytesAt: kept(localIn, priorLocal, localTargetChanged, 'bytesAt', ''),
   }
-  if (git.enabled && git.url === '') throw new Error('Р”Р»СЏ СЂРµРїРѕР·РёС‚РѕСЂРёСЏ СЃ Git СѓРєР°Р¶РёС‚Рµ СЃСЃС‹Р»РєСѓ')
-  if (git.enabled && !/^https?:\/\/\S+$/i.test(git.url)) throw new Error('РџРѕРґРґРµСЂР¶РёРІР°РµС‚СЃСЏ С‚РѕР»СЊРєРѕ СЃСЃС‹Р»РєР° http(s)://')
-  if (local.enabled && local.path === '') throw new Error('Р”Р»СЏ Р»РѕРєР°Р»СЊРЅРѕРіРѕ РїРѕРґРєР»СЋС‡РµРЅРёСЏ СѓРєР°Р¶РёС‚Рµ РїСѓС‚СЊ Рє РїР°РїРєРµ')
-  if (!git.enabled && !local.enabled) throw new Error('Р’РєР»СЋС‡РёС‚Рµ С…РѕС‚СЏ Р±С‹ РѕРґРёРЅ СЃРїРѕСЃРѕР± РїРѕРґРєР»СЋС‡РµРЅРёСЏ')
+  if (git.enabled && git.url === '') throw new Error('Для репозитория с Git укажите ссылку')
+  if (git.enabled && !/^https?:\/\/\S+$/i.test(git.url)) throw new Error('Поддерживается только ссылка http(s)://')
+  if (local.enabled && local.path === '') throw new Error('Для локального подключения укажите путь к папке')
+  if (!git.enabled && !local.enabled) throw new Error('Включите хотя бы один способ подключения')
   const id = String(source.id ?? prior.id ?? '').trim() || crypto.randomUUID()
   return { id, name, role, git, local }
 }
@@ -261,10 +261,10 @@ async function readCredential(ctx) {
 /** Save the Git account in the credential store. */
 async function saveCredential(ctx, username, password) {
   const service = ctx.get('credentials')
-  if (service === undefined) throw new Error('РҐСЂР°РЅРёР»РёС‰Рµ СѓС‡С‘С‚РЅС‹С… РґР°РЅРЅС‹С… РЅРµРґРѕСЃС‚СѓРїРЅРѕ РІ СЌС‚РѕР№ СЃР±РѕСЂРєРµ')
+  if (service === undefined) throw new Error('Хранилище учётных данных недоступно в этой сборке')
   const user = String(username ?? '').trim()
   const secret = String(password ?? '')
-  if (user === '' || secret === '') throw new Error('РЈРєР°Р¶РёС‚Рµ Р»РѕРіРёРЅ Рё РїР°СЂРѕР»СЊ')
+  if (user === '' || secret === '') throw new Error('Укажите логин и пароль')
   await service.modifyRecord(RECORD_KEY, async () => ({
     kind: 'grant',
     payload: { username: user, password: secret },
@@ -293,12 +293,12 @@ async function secretList(ctx) {
 /** The engine facts the settings page and the tool report. */
 async function engineState(settings) {
   const system = await detectSystemGit(settings.git.executable)
-  let bundledVersion = 'РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ'
+  let bundledVersion = 'не установлен'
   let bundledAvailable = false
   try {
     const vendor = await import('./lib/git-vendor.mjs')
     bundledAvailable = Boolean(vendor.git && vendor.http)
-    bundledVersion = bundledAvailable ? (vendor.git.version ?? 'isomorphic-git (РІСЃС‚СЂРѕРµРЅ)') : 'РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ'
+    bundledVersion = bundledAvailable ? (vendor.git.version ?? 'isomorphic-git (встроен)') : 'не установлен'
   } catch {
     bundledAvailable = false
   }
@@ -316,7 +316,7 @@ async function branchesFor(ctx, settings, url) {
   const target = normalizeGitUrl(url)
   if (settings.git.engine === 'system') {
     const system = await detectSystemGit(settings.git.executable)
-    if (!system.available) throw new Error('РЎРёСЃС‚РµРјРЅС‹Р№ git РЅРµ РЅР°Р№РґРµРЅ: РїРµСЂРµРєР»СЋС‡РёС‚Рµ РґРІРёР¶РѕРє РЅР° РІСЃС‚СЂРѕРµРЅРЅС‹Р№')
+    if (!system.available) throw new Error('Системный git не найден: переключите движок на встроенный')
     return listBranchesSystem({ executable: system.executable, credential, url, normalizedUrl: target })
   }
   return listRemoteBranches({ url: target, credential })
@@ -337,7 +337,7 @@ async function checkRepository(ctx, settings, repository) {
     try {
       const remote = await branchesFor(ctx, settings, repository.git.url)
       if (repository.git.branch !== '' && !remote.branches.includes(repository.git.branch)) {
-        throw new Error(`Р’РµС‚РєР° В«${repository.git.branch}В» РЅРµ РЅР°Р№РґРµРЅР° РЅР° СЃРµСЂРІРµСЂРµ`)
+        throw new Error(`Ветка «${repository.git.branch}» не найдена на сервере`)
       }
       result.branch = repository.git.branch || remote.defaultBranch
       result.path = cacheDirFor(settings, repository)
@@ -351,7 +351,7 @@ async function checkRepository(ctx, settings, repository) {
     result.source = 'local'
     if (!existsSync(repository.local.path)) {
       result.status = 'error'
-      result.problem = 'РџР°РїРєР° РЅРµ РЅР°Р№РґРµРЅР° РїРѕ СѓРєР°Р·Р°РЅРЅРѕРјСѓ РїСѓС‚Рё'
+      result.problem = 'Папка не найдена по указанному пути'
       return result
     }
     result.path = repository.local.path
@@ -359,7 +359,7 @@ async function checkRepository(ctx, settings, repository) {
     return result
   }
   result.status = 'disabled'
-  result.problem = 'РћР±Р° СЃРїРѕСЃРѕР±Р° РїРѕРґРєР»СЋС‡РµРЅРёСЏ РІС‹РєР»СЋС‡РµРЅС‹'
+  result.problem = 'Оба способа подключения выключены'
   return result
 }
 
@@ -390,7 +390,7 @@ async function prepareRepository(ctx, settings, repository, onProgress) {
         settings.git.engine === 'system'
           ? await (async () => {
               const system = await detectSystemGit(settings.git.executable)
-              if (!system.available) throw new Error('РЎРёСЃС‚РµРјРЅС‹Р№ git РЅРµ РЅР°Р№РґРµРЅ: РїРµСЂРµРєР»СЋС‡РёС‚Рµ РґРІРёР¶РѕРє РЅР° РІСЃС‚СЂРѕРµРЅРЅС‹Р№')
+              if (!system.available) throw new Error('Системный git не найден: переключите движок на встроенный')
               return syncRepositorySystem({
                 executable: system.executable,
                 credential,
@@ -426,7 +426,7 @@ async function prepareRepository(ctx, settings, repository, onProgress) {
   if (repository.local.enabled) {
     if (!existsSync(repository.local.path)) {
       result.status = 'error'
-      result.problem = 'РџР°РїРєР° РЅРµ РЅР°Р№РґРµРЅР° РїРѕ СѓРєР°Р·Р°РЅРЅРѕРјСѓ РїСѓС‚Рё'
+      result.problem = 'Папка не найдена по указанному пути'
       return result
     }
     result.source = 'local'
@@ -436,7 +436,7 @@ async function prepareRepository(ctx, settings, repository, onProgress) {
     return result
   }
   result.status = 'disabled'
-  result.problem = 'РћР±Р° СЃРїРѕСЃРѕР±Р° РїРѕРґРєР»СЋС‡РµРЅРёСЏ РІС‹РєР»СЋС‡РµРЅС‹'
+  result.problem = 'Оба способа подключения выключены'
   return result
 }
 
@@ -478,8 +478,8 @@ async function prepareAll(ctx, settings, runtime) {
   if (enabled.length === 0) {
     problems.push({
       id: '',
-      name: 'Р’СЃРµ СЂРµРїРѕР·РёС‚РѕСЂРёРё',
-      reason: 'РќРµ РІРєР»СЋС‡С‘РЅ РЅРё РѕРґРёРЅ РёСЃС‚РѕС‡РЅРёРє: РІС‹Р±РµСЂРёС‚Рµ РІ РєР°СЂС‚РѕС‡РєРµ Git РёР»Рё СЃРІРѕСЋ РїР°РїРєСѓ',
+      name: 'Все репозитории',
+      reason: 'Не включён ни один источник: выберите в карточке Git или свою папку',
       source: '',
     })
   }
@@ -491,16 +491,16 @@ function summarize(snapshot) {
   if (snapshot.ok) {
     const lines = snapshot.sources.map(
       (entry) =>
-        `- ${entry.name} [${entry.role}] вЂ” ${entry.source === 'git' ? 'Git' : 'СЃРІРѕСЏ РїР°РїРєР°'}: ${entry.path}` +
+        `- ${entry.name} [${entry.role}] — ${entry.source === 'git' ? 'Git' : 'своя папка'}: ${entry.path}` +
         `${entry.branch ? ` (${entry.branch})` : ''}${entry.revision ? ` @ ${entry.revision.slice(0, 12)}` : ''}` +
-        `${entry.files ? `, С„Р°Р№Р»РѕРІ: ${entry.files}` : ''}${entry.excluded ? `, РёСЃРєР»СЋС‡РµРЅРѕ РїРѕРґРґРµСЂРµРІСЊРµРІ: ${entry.excluded}` : ''}`,
+        `${entry.files ? `, файлов: ${entry.files}` : ''}${entry.excluded ? `, исключено поддеревьев: ${entry.excluded}` : ''}`,
     )
-    return ['РСЃС‚РѕС‡РЅРёРєРё СЂРµРїРѕР·РёС‚РѕСЂРёРµРІ РіРѕС‚РѕРІС‹.', ...lines, `РџСЂРѕРІРµСЂРµРЅРѕ: ${snapshot.checkedAt}`].join('\n')
+    return ['Источники репозиториев готовы.', ...lines, `Проверено: ${snapshot.checkedAt}`].join('\n')
   }
   return [
-    'Р—Р°РїСѓСЃРє Р·Р°Р±Р»РѕРєРёСЂРѕРІР°РЅ: РїСЂРѕРІРµСЂСЊС‚Рµ РЅР°СЃС‚СЂРѕР№РєРё СЂРµРїРѕР·РёС‚РѕСЂРёРµРІ РЎР±РµСЂРўСЂРѕР№РєРё.',
+    'Запуск заблокирован: проверьте настройки репозиториев СберТройки.',
     ...snapshot.problems.map((problem) => `- ${problem.name}: ${problem.reason}`),
-    'РђРІС‚РѕРјР°С‚РёС‡РµСЃРєРѕРіРѕ РїРµСЂРµРєР»СЋС‡РµРЅРёСЏ РЅР° СЃРІРѕСЋ РїР°РїРєСѓ РЅРµС‚: РІС‹Р±РµСЂРёС‚Рµ РІ РєР°СЂС‚РѕС‡РєРµ РЅСѓР¶РЅС‹Р№ РёСЃС‚РѕС‡РЅРёРє Рё РїРѕРІС‚РѕСЂРёС‚Рµ.',
+    'Автоматического переключения на свою папку нет: выберите в карточке нужный источник и повторите.',
   ].join('\n')
 }
 
@@ -788,7 +788,7 @@ async function dispatch(ctx, store, runtime, method, args) {
         return next
       }),
     }))
-    if (!updated) throw new Error('Р РµРїРѕР·РёС‚РѕСЂРёР№ РЅРµ РЅР°Р№РґРµРЅ')
+    if (!updated) throw new Error('Репозиторий не найден')
     return updated
   }
   if (method === 'setSource') {
@@ -796,12 +796,12 @@ async function dispatch(ctx, store, runtime, method, args) {
     const source = args.source === 'local' ? 'local' : 'git'
     const settings = await store.read()
     const current = settings.repositories.find((row) => row.id === id)
-    if (!current) throw new Error('Р РµРїРѕР·РёС‚РѕСЂРёР№ РЅРµ РЅР°Р№РґРµРЅ')
+    if (!current) throw new Error('Репозиторий не найден')
     if (source === 'git' && String(current.git?.url ?? '') === '') {
-      throw new Error('РЈ РєР°СЂС‚РѕС‡РєРё РЅРµС‚ СЃСЃС‹Р»РєРё Git: РѕС‚РєСЂРѕР№С‚Рµ В«РР·РјРµРЅРёС‚СЊВ» Рё СѓРєР°Р¶РёС‚Рµ РµС‘')
+      throw new Error('У карточки нет ссылки Git: откройте «Изменить» и укажите её')
     }
     if (source === 'local' && String(current.local?.path ?? '') === '') {
-      throw new Error('РЈ РєР°СЂС‚РѕС‡РєРё РЅРµС‚ РїСѓС‚Рё Рє СЃРІРѕРµР№ РїР°РїРєРµ: РѕС‚РєСЂРѕР№С‚Рµ В«РР·РјРµРЅРёС‚СЊВ» Рё СѓРєР°Р¶РёС‚Рµ РµРіРѕ')
+      throw new Error('У карточки нет пути к своей папке: откройте «Изменить» и укажите его')
     }
     let updated
     await store.mutate((document) => ({
@@ -827,7 +827,7 @@ async function dispatch(ctx, store, runtime, method, args) {
         return next
       }),
     }))
-    if (!updated) throw new Error('Р РµРїРѕР·РёС‚РѕСЂРёР№ РЅРµ РЅР°Р№РґРµРЅ')
+    if (!updated) throw new Error('Репозиторий не найден')
     return updated
   }
   if (method === 'listBranches') {
@@ -840,7 +840,7 @@ async function dispatch(ctx, store, runtime, method, args) {
   if (method === 'checkRepository') {
     const settings = await store.read()
     const repository = settings.repositories.find((row) => row.id === String(args.id ?? ''))
-    if (!repository) throw new Error('Р РµРїРѕР·РёС‚РѕСЂРёР№ РЅРµ РЅР°Р№РґРµРЅ')
+    if (!repository) throw new Error('Репозиторий не найден')
     const result = await checkRepository(ctx, settings, repository)
     const sizes = await measureSizes(repository, { sizes: true, gitPath: repository.git.enabled ? repository.git.cachePath : '' })
     await recordCheck(store, repository.id, result, { sizes, guard: guardOf(repository) })
@@ -849,7 +849,7 @@ async function dispatch(ctx, store, runtime, method, args) {
   if (method === 'syncRepository') {
     const settings = await store.read()
     const repository = settings.repositories.find((row) => row.id === String(args.id ?? ''))
-    if (!repository) throw new Error('Р РµРїРѕР·РёС‚РѕСЂРёР№ РЅРµ РЅР°Р№РґРµРЅ')
+    if (!repository) throw new Error('Репозиторий не найден')
     return runtime.locks.run(repository.id, async () => {
       active.add(repository.id)
       progress.start(repository.id, repository.name)
@@ -881,7 +881,7 @@ async function dispatch(ctx, store, runtime, method, args) {
       summary: summarize(snapshot),
     }
   }
-  throw new Error(`РќРµРёР·РІРµСЃС‚РЅР°СЏ РѕРїРµСЂР°С†РёСЏ: ${method}`)
+  throw new Error(`Неизвестная операция: ${method}`)
 }
 
 /** Read at most `limit` bytes of a request body. */
@@ -893,7 +893,7 @@ function readBody(request, limit = 1024 * 1024) {
       size += chunk.length
       if (size > limit) {
         request.destroy()
-        reject(new Error('РЎР»РёС€РєРѕРј Р±РѕР»СЊС€РѕР№ Р·Р°РїСЂРѕСЃ'))
+        reject(new Error('Слишком большой запрос'))
         return
       }
       chunks.push(chunk)
@@ -928,20 +928,20 @@ function createHandler(ctx, store, runtime) {
       if (connection !== undefined && connection !== null) {
         const rejection = connection.requestRejection({ headers: request.headers })
         if (rejection !== undefined) {
-          sendJson(response, rejection, { error: { code: 'unauthorized', message: 'РўСЂРµР±СѓРµС‚СЃСЏ РІС…РѕРґ РІ РїР°РЅРµР»СЊ' } })
+          sendJson(response, rejection, { error: { code: 'unauthorized', message: 'Требуется вход в панель' } })
           return
         }
       }
       if (request.method !== 'POST') {
         if (!response.headersSent) response.setHeader('allow', 'POST')
-        sendJson(response, 405, { error: { code: 'method', message: 'РўРѕР»СЊРєРѕ POST' } })
+        sendJson(response, 405, { error: { code: 'method', message: 'Только POST' } })
         return
       }
       let payload
       try {
         payload = JSON.parse(await readBody(request))
       } catch {
-        sendJson(response, 400, { error: { code: 'body', message: 'РќРµРєРѕСЂСЂРµРєС‚РЅС‹Р№ JSON' } })
+        sendJson(response, 400, { error: { code: 'body', message: 'Некорректный JSON' } })
         return
       }
       const method = typeof payload?.method === 'string' ? payload.method : ''
@@ -1105,7 +1105,7 @@ export function apply(ctx) {
         problems: snapshot.problems.map((problem) => ({ name: problem.name, reason: problem.reason })),
       }
     },
-    presentCall: () => ({ card: 'generic', title: 'РџРѕРґРіРѕС‚РѕРІРєР° СЂРµРїРѕР·РёС‚РѕСЂРёРµРІ', kind: 'other' }),
+    presentCall: () => ({ card: 'generic', title: 'Подготовка репозиториев', kind: 'other' }),
     timeoutMs: 1800000,
   })
   ctx.effect(() => () => disposeTool())
