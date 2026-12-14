@@ -22,7 +22,7 @@ const { directorySize } = await import(new URL('../lib/fs-utils.mjs', import.met
 
 const records = new Map()
 const tools = new Map()
-let route = null
+const routes = new Map()
 
 const credentials = {
   async readRecord(key) {
@@ -56,9 +56,9 @@ function makeCtx() {
         get: ctx.get,
         webServer: {
           register(spec) {
-            route = spec
+            routes.set(spec.path, spec)
             return () => {
-              route = null
+              routes.delete(spec.path)
             }
           },
         },
@@ -117,14 +117,15 @@ async function rpc(method, args = {}) {
       captured.writableEnded = true
     },
   }
-  await route.handler(request, response)
+  await routes.get('/csdd-repositories').handler(request, response)
   return { status: captured.status, body: captured.body === '' ? {} : JSON.parse(captured.body) }
 }
 
 mod.apply(makeCtx())
 
 console.log('wiring')
-check('route registered', route !== null)
+check('route registered', routes.has('/csdd-repositories'))
+check('run-window route registered', routes.has('/csdd-run'))
 check('tool registered', tools.has('csdd_repositories_prepare'), [...tools.keys()])
 
 console.log('url normalization')
@@ -311,11 +312,14 @@ check('a write failure is explained to the user', /свободное место
 
 console.log('tool surface')
 const tool = tools.get('csdd_repositories_prepare')
-const toolResult = await tool.execute({ refresh: true }, {})
-check('tool keys', Object.keys(toolResult).sort().join(',') === 'ok,problems,sources,summary')
+// The tool belongs to a session now: with no choice saved, it prepares every
+// enabled card, as it did before the run window existed.
+const toolResult = await tool.execute({ refresh: true }, { agent: { session: { id: 'session-smoke-1' } } })
+check('tool keys', Object.keys(toolResult).sort().join(',') === 'mode,ok,problems,sources,summary')
 check('tool summary is text', typeof toolResult.summary === 'string' && toolResult.summary.length > 0)
 check('tool render is a text block', tool.output.render({}, toolResult)[0]?.type === 'text')
 check('tool blocks the run here', toolResult.ok === false, toolResult)
+check('tool reports the settings mode', toolResult.mode === 'settings', toolResult.mode)
 
 console.log('settings file')
 const settingsPath = path.join(home, 'csdd-repositories.json')

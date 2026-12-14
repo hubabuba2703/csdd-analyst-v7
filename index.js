@@ -27,6 +27,16 @@ import { readLocalGitRevision } from './lib/local-git.mjs'
 import { directorySize } from './lib/fs-utils.mjs'
 
 const ROUTE_PATH = '/csdd-repositories'
+// The window above the composer keeps its own per-session choice: a route, a
+// store file and the preset id it belongs to. The settings page owns the cards;
+// this plugin never edits them from here.
+const RUN_TARGETS_ROUTE = '/csdd-run'
+const RUN_TARGETS_FILE = 'csdd-run-targets.json'
+const RUN_TARGETS_LIMIT = 50
+const PRESET_ID = 'csdd-analyst-v7'
+const MANUAL_SUMMARY =
+  'Ручной режим: репозитории задаёт человек в чате. Спроси Git URL или локальные пути и работай по ним; ' +
+  'подготовку не вызывай'
 const RECORD_KEY = 'dsh-csdd-sbertroika-v6/git' // сохранён от v6: под этим ключом лежат уже сохранённые учётные данные и карточки
 const DEFAULT_SERVER = 'https://git.sbertroika.ru'
 const ROLES = ['code', 'base-adr', 'prior-art']
@@ -203,6 +213,107 @@ function createStore() {
         if (updated === undefined) return current
         await writeSettings(updated)
         return updated
+      })
+      tail = next.then(
+        () => undefined,
+        () => undefined,
+      )
+      return next
+    },
+  }
+}
+
+/** The file that keeps the per-session repository choice of the run window. */
+function runTargetsFile() {
+  return path.join(harnessHome(), RUN_TARGETS_FILE)
+}
+
+/** The choice document, created on first read. */
+function emptyRunTargets() {
+  return { version: 1, sessions: {} }
+}
+
+/** Read one JSON file; a missing or damaged file yields null. */
+async function readJsonFile(file) {
+  try {
+    return JSON.parse(await readFile(file, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+/** Replace one JSON file atomically. */
+async function writeJsonFile(file, value) {
+  await mkdir(path.dirname(file), { recursive: true })
+  const temporary = `${file}.${process.pid}.tmp`
+  await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, 'utf8')
+  await rename(temporary, file)
+}
+
+/** Accept only a plausible session identifier as a settings key. */
+function cleanSessionId(value) {
+  const text = typeof value === 'string' ? value.trim() : ''
+  return /^[A-Za-z0-9_.:-]{4,200}$/.test(text) ? text : ''
+}
+
+/**
+ * Keep only the shape this plugin understands.
+ *
+ * `repos` holds card NAMES, not ids: the name is what a person sees in the
+ * window and in the agent's report. Empty names and duplicates are dropped so a
+ * hand-edited file cannot make a run process one repository twice.
+ */
+export function normalizeRunTargets(document) {
+  const base = emptyRunTargets()
+  const input = document && typeof document === 'object' && document.sessions && typeof document.sessions === 'object' ? document.sessions : base.sessions
+  const sessions = {}
+  for (const [key, value] of Object.entries(input)) {
+    const source = value && typeof value === 'object' ? value : {}
+    const repos = []
+    for (const raw of Array.isArray(source.repos) ? source.repos : []) {
+      const name = String(raw ?? '').trim()
+      if (name === '' || repos.includes(name)) continue
+      repos.push(name)
+    }
+    sessions[String(key)] = {
+      repos,
+      manual: source.manual === true || source.manual === 1,
+      updatedAt: String(source.updatedAt ?? ''),
+    }
+  }
+  return { version: 1, sessions }
+}
+
+/** Keep the newest sessions only: this is a window, not an archive. */
+function trimRunTargets(document) {
+  const ordered = Object.entries(document.sessions).sort((left, right) =>
+    String(right[1].updatedAt).localeCompare(String(left[1].updatedAt)),
+  )
+  return { version: 1, sessions: Object.fromEntries(ordered.slice(0, RUN_TARGETS_LIMIT)) }
+}
+
+/**
+ * One serialized queue for the choice document, read from disk on every call.
+ *
+ * No in-memory cache: the window must see a repository card added to the
+ * settings page a second ago.
+ */
+export function createRunTargetStore() {
+  let tail = Promise.resolve()
+  return {
+    read: async () => {
+      await tail
+      return normalizeRunTargets(await readJsonFile(runTargetsFile()))
+    },
+    mutate: (change) => {
+      const next = tail.then(async () => {
+        const current = normalizeRunTargets(await readJsonFile(runTargetsFile()))
+        const updated = await change(current)
+        // `undefined` means "nothing changed": no write, no timestamp churn.
+        if (updated === undefined) return current
+        const normalized = trimRunTargets(normalizeRunTargets(updated))
+        await writeJsonFile(runTargetsFile(), normalized)
+        return normalized
       })
       tail = next.then(
         () => undefined,
@@ -440,10 +551,18 @@ async function prepareRepository(ctx, settings, repository, onProgress) {
   return result
 }
 
-/** Prepare every enabled repository; any Git problem blocks the run. */
-async function prepareAll(ctx, settings, runtime) {
-  const enabled = settings.repositories.filter((row) => row.git.enabled === true || row.local.enabled === true)
-  const disabled = settings.repositories.filter((row) => row.git.enabled !== true && row.local.enabled !== true)
+/**
+ * Prepare every enabled repository, or only the named ones.
+ *
+ * `names` comes from the session's window; `undefined` means "no choice made"
+ * and keeps the old behaviour of every enabled card. A name that the settings
+ * page no longer has is never silently replaced by the full list.
+ */
+async function prepareAll(ctx, settings, runtime, names) {
+  const wanted = Array.isArray(names) ? new Set(names) : null
+  const available = wanted === null ? settings.repositories : settings.repositories.filter((row) => wanted.has(row.name))
+  const enabled = available.filter((row) => row.git.enabled === true || row.local.enabled === true)
+  const disabled = available.filter((row) => row.git.enabled !== true && row.local.enabled !== true)
   const sources = []
   const problems = []
   for (const repository of enabled) {
@@ -475,7 +594,9 @@ async function prepareAll(ctx, settings, runtime) {
     if (!repository.git.enabled) repository.git.status = 'disabled'
     if (!repository.local.enabled) repository.local.status = 'disabled'
   }
-  if (enabled.length === 0) {
+  // An explicit choice reports its own missing cards: the global "nothing is
+  // enabled" problem would only hide the name the user picked.
+  if (enabled.length === 0 && wanted === null) {
     problems.push({
       id: '',
       name: 'Все репозитории',
@@ -484,6 +605,30 @@ async function prepareAll(ctx, settings, runtime) {
     })
   }
   return { ok: problems.length === 0, sources, problems, disabled, checkedAt: new Date().toISOString(), settings }
+}
+
+/**
+ * Prepare only the repositories the session's window selected.
+ *
+ * A name that is no longer a usable card is a problem that blocks the run: the
+ * alternative — quietly preparing the other cards — would analyse code the user
+ * did not choose.
+ */
+async function prepareSelected(ctx, settings, runtime, names) {
+  const problems = []
+  for (const name of names) {
+    const repository = settings.repositories.find((row) => row.name === name)
+    if (repository === undefined) {
+      problems.push({ id: '', name, reason: `Карточка репозитория «${name}» удалена из настроек`, source: '' })
+      continue
+    }
+    if (repository.git.enabled !== true && repository.local.enabled !== true) {
+      problems.push({ id: repository.id, name, reason: `У репозитория «${name}» не включён ни один источник`, source: '' })
+    }
+  }
+  const snapshot = await prepareAll(ctx, settings, runtime, names)
+  const all = [...problems, ...snapshot.problems]
+  return { ...snapshot, ok: all.length === 0, problems: all }
 }
 
 /** One human-readable summary for a tool result. */
@@ -884,6 +1029,110 @@ async function dispatch(ctx, store, runtime, method, args) {
   throw new Error(`Неизвестная операция: ${method}`)
 }
 
+/** The repository cards the run window offers, reduced from the settings rows. */
+function runTargetCards(settings) {
+  const cards = []
+  for (const row of settings.repositories) {
+    if (!row || typeof row !== 'object') continue
+    const name = String(row.name ?? '').trim()
+    if (name === '') continue
+    const git = row.git && typeof row.git === 'object' ? row.git : {}
+    const local = row.local && typeof row.local === 'object' ? row.local : {}
+    const gitOn = git.enabled === true
+    const localOn = local.enabled === true
+    let detail = 'Источник не включён'
+    let source = 'none'
+    let where = ''
+    let branch = ''
+    if (gitOn) {
+      branch = String(git.branch ?? '').trim()
+      where = publicUrl(git.url)
+      detail = `Git ${where}${branch === '' ? '' : ` · ${branch}`}`
+      source = 'git'
+    } else if (localOn) {
+      where = String(local.path ?? '').trim()
+      detail = `Локальная папка ${where}`
+      source = 'local'
+    }
+    cards.push({
+      id: String(row.id ?? ''),
+      name,
+      role: String(row.role ?? 'code'),
+      enabled: gitOn || localOn,
+      source,
+      detail,
+      /** The bare address the window prints: a Git URL or a folder path. */
+      path: where,
+      branch,
+    })
+  }
+  return cards
+}
+
+/**
+ * Validate the names the window submits against the current cards.
+ *
+ * The browser is not the authority: a name that is unknown or has no enabled
+ * source is refused here, with the same wording the settings page uses.
+ */
+function normalizeSelection(input, cards) {
+  const rows = Array.isArray(input) ? input : []
+  const byName = new Map(cards.map((card) => [card.name, card]))
+  const selected = []
+  for (const raw of rows) {
+    const name = String(raw ?? '').trim()
+    if (name === '') throw new Error('Не указано имя репозитория')
+    const card = byName.get(name)
+    if (card === undefined) throw new Error(`Репозиторий «${name}» не найден во вкладке «Настройка репозиториев СберТройки»`)
+    if (!card.enabled) throw new Error(`У репозитория «${name}» не включён ни один источник`)
+    if (selected.includes(name)) throw new Error(`Репозиторий «${name}» выбран дважды`)
+    selected.push(name)
+  }
+  return selected
+}
+
+/** The choice operations the run window may call. */
+export async function dispatchRunTargets(ctx, settingsStore, runStore, method, args) {
+  if (method === 'state') {
+    const cards = runTargetCards(await settingsStore.read())
+    const sessionId = cleanSessionId(args.sessionId)
+    const document = await runStore.read()
+    const entry = sessionId === '' ? undefined : document.sessions[sessionId]
+    return {
+      presetId: PRESET_ID,
+      cards,
+      selected: entry && Array.isArray(entry.repos) ? entry.repos : [],
+      manual: entry ? entry.manual === true : false,
+      updatedAt: entry ? String(entry.updatedAt ?? '') : '',
+      files: { settings: settingsFile(), targets: runTargetsFile() },
+    }
+  }
+  if (method === 'save') {
+    const sessionId = cleanSessionId(args.sessionId)
+    if (sessionId === '') throw new Error('Не указана сессия')
+    const cards = runTargetCards(await settingsStore.read())
+    const selected = normalizeSelection(args.repos, cards)
+    const manual = args.manual === true
+    const updatedAt = new Date().toISOString()
+    await runStore.mutate((current) => ({
+      ...current,
+      sessions: { ...current.sessions, [sessionId]: { repos: selected, manual, updatedAt } },
+    }))
+    return { sessionId, selected, manual, updatedAt }
+  }
+  if (method === 'clear') {
+    const sessionId = cleanSessionId(args.sessionId)
+    if (sessionId === '') throw new Error('Не указана сессия')
+    await runStore.mutate((current) => {
+      const sessions = { ...current.sessions }
+      delete sessions[sessionId]
+      return { ...current, sessions }
+    })
+    return { sessionId, cleared: true }
+  }
+  throw new Error(`Неизвестная операция: ${method}`)
+}
+
 /** Read at most `limit` bytes of a request body. */
 function readBody(request, limit = 1024 * 1024) {
   return new Promise((resolve, reject) => {
@@ -950,6 +1199,50 @@ function createHandler(ctx, store, runtime) {
         sendJson(response, 200, { ok: true, value: await dispatch(ctx, store, runtime, method, args) })
       } catch (error) {
         const message = sanitize(error && error.message ? error.message : String(error), await secretList(ctx))
+        sendJson(response, 200, { ok: false, error: { code: 'operation', message } })
+      }
+    } catch (error) {
+      const message = error && error.message ? error.message : String(error)
+      sendJson(response, 500, { ok: false, error: { code: 'internal', message } })
+    }
+  }
+}
+
+/**
+ * Answer one run-window request.
+ *
+ * The same envelope and the same guard as the settings route: this is a second
+ * Node HTTP route of the plugin, not a `WebResourceRoute`.
+ */
+function createRunTargetHandler(ctx, settingsStore, runStore) {
+  return async (request, response) => {
+    try {
+      const connection = ctx?.get?.('connection')
+      if (connection !== undefined && connection !== null) {
+        const rejection = connection.requestRejection({ headers: request.headers })
+        if (rejection !== undefined) {
+          sendJson(response, rejection, { error: { code: 'unauthorized', message: 'Требуется вход в панель' } })
+          return
+        }
+      }
+      if (request.method !== 'POST') {
+        if (!response.headersSent) response.setHeader('allow', 'POST')
+        sendJson(response, 405, { error: { code: 'method', message: 'Только POST' } })
+        return
+      }
+      let payload
+      try {
+        payload = JSON.parse(await readBody(request))
+      } catch {
+        sendJson(response, 400, { error: { code: 'body', message: 'Некорректный JSON' } })
+        return
+      }
+      const method = typeof payload?.method === 'string' ? payload.method : ''
+      const args = payload?.args && typeof payload.args === 'object' ? payload.args : {}
+      try {
+        sendJson(response, 200, { ok: true, value: await dispatchRunTargets(ctx, settingsStore, runStore, method, args) })
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error)
         sendJson(response, 200, { ok: false, error: { code: 'operation', message } })
       }
     } catch (error) {
@@ -1030,20 +1323,24 @@ function startScheduler(ctx, store, runtime) {
 /** Register the repository tool and the settings route. */
 export function apply(ctx) {
   const store = createStore()
+  const runStore = createRunTargetStore()
   const runtime = { progress: createProgress(), active: new Set(), locks: createLocks() }
 
   const disposeTool = ctx.tools.register({
     name: 'csdd_repositories_prepare',
     description:
       'Prepare the repository sources of a CSDD run from the SberTroika repository settings. ' +
-      'Downloads every enabled Git repository at its selected branch into a managed cache and returns the ' +
-      'exact path, file count and revision to compare against. Returns ok=false with the list of problems when ' +
-      'any enabled Git repository is unavailable: the run must then stop and the user must fix the settings. ' +
-      'A local folder is never used as a fallback for an unavailable Git repository.',
+      'Downloads the enabled Git repositories at their selected branches into a managed cache and returns the ' +
+      'exact path, file count and revision to compare against. When the session chose repositories in the run ' +
+      'window, only those are prepared; a chosen card that is gone or has no enabled source blocks the run. ' +
+      'Returns ok=false with the list of problems when any prepared Git repository is unavailable: the run must ' +
+      'then stop and the user must fix the settings or the window. A local folder is never used as a fallback for ' +
+      'an unavailable Git repository. In manual mode (mode="manual") nothing is prepared and no Git is touched: ' +
+      'ask the human for Git URLs or local paths and work by them.',
     parameters: {
       refresh: {
         type: 'boolean',
-        description: 'Re-check and re-synchronize every enabled source. Defaults to true.',
+        description: 'Re-check and re-synchronize every prepared source. Defaults to true.',
       },
     },
     output: {
@@ -1054,6 +1351,10 @@ export function apply(ctx) {
         properties: {
           ok: { type: 'boolean' },
           summary: { type: 'string' },
+          mode: {
+            type: 'string',
+            description: 'How the sources were chosen: "settings" or "manual".',
+          },
           sources: {
             type: 'array',
             items: {
@@ -1085,13 +1386,24 @@ export function apply(ctx) {
       },
       render: (_args, value) => [{ type: 'text', text: value.summary }],
     },
-    execute: async () => {
+    execute: async (_input, exec) => {
+      const session = exec && exec.agent && exec.agent.session ? exec.agent.session : undefined
+      const sessionId = String(session ? session.id ?? '' : '')
+      if (sessionId === '') throw new Error('csdd_repositories_prepare вызывается только из сессии агента')
+      const document = await runStore.read()
+      const entry = document.sessions[sessionId]
+      if (entry && entry.manual === true) {
+        return { ok: true, summary: MANUAL_SUMMARY, sources: [], problems: [], mode: 'manual' }
+      }
       const settings = await store.read()
-      const snapshot = await prepareAll(ctx, settings, runtime)
+      const names = entry && Array.isArray(entry.repos) && entry.repos.length > 0 ? entry.repos : undefined
+      const snapshot =
+        names === undefined ? await prepareAll(ctx, settings, runtime) : await prepareSelected(ctx, settings, runtime, names)
       await persistPrepared(store, snapshot)
       return {
         ok: snapshot.ok,
         summary: summarize(snapshot),
+        mode: 'settings',
         sources: snapshot.sources.map((entry) => ({
           name: entry.name,
           role: entry.role,
@@ -1113,6 +1425,13 @@ export function apply(ctx) {
   ctx.inject(['webServer'], (webCtx) => {
     webCtx.effect(() =>
       webCtx.webServer.register({ kind: 'exact', path: ROUTE_PATH, handler: createHandler(webCtx, store, runtime) }),
+    )
+    webCtx.effect(() =>
+      webCtx.webServer.register({
+        kind: 'exact',
+        path: RUN_TARGETS_ROUTE,
+        handler: createRunTargetHandler(webCtx, store, runStore),
+      }),
     )
   })
 
