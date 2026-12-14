@@ -1276,7 +1276,7 @@ window.__ModuleLoader__.load({
   padding: 0 var(--dsh-composer-side-clearance, 16px);
   font-size: 12.5px; line-height: 18px;
 }
-.csddrun-dock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-start; }
+.csddrun-dock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-start; width: 100%; }
 .csddrun-chip {
   display: flex; align-items: center; gap: 8px; min-width: 0;
   padding: 4px 8px 4px 10px;
@@ -1287,7 +1287,7 @@ window.__ModuleLoader__.load({
 .csddrun-chip-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .csddrun-chip-value.is-muted { font-weight: 500; color: var(--dsw-alias-label-secondary); }
 .csddrun-chip-value.is-error { color: var(--dsw-alias-state-error-primary); }
-.csddrun-manual {
+.csddrun-manual { margin-inline-start: auto;
   display: inline-flex; flex: none; align-items: center; gap: 6px;
   white-space: nowrap; cursor: pointer; color: var(--dsw-alias-label-primary);
 }
