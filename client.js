@@ -1268,7 +1268,9 @@ window.__ModuleLoader__.load({
 /* Dock: the chip and the manual switch sit at the right edge of the chat row. */
 .csddrun-dock {
   display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
-  width: fit-content; max-width: 100%; margin-left: auto;
+  /* Full-width row with right-aligned content: the slot host does not have to be
+     a flex container for the chip to sit at the right edge of the composer. */
+  width: 100%; max-width: 100%; box-sizing: border-box;
   padding: 0 var(--dsh-composer-side-clearance, 16px);
   font-size: 12.5px; line-height: 18px;
 }
@@ -1423,7 +1425,7 @@ window.__ModuleLoader__.load({
         });
         const text = await response.text();
         if (text === '') {
-          return { ok: false, error: { message: `Маршрут выбора репозиториев ответил HTTP ${response.status} без тела. Перезагрузите страницу.` } };
+          return { ok: false, error: { message: `Маршрут выбора репозиториев ответил HTTP ${response.status} без тела. Обновите страницу, а если ответ повторится — перезапустите приложение: маршрут регистрируется при старте Host, одной перезагрузки страницы мало.` } };
         }
         try {
           return JSON.parse(text);
