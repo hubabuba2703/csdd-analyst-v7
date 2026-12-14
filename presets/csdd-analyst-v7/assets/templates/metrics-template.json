@@ -1,0 +1,33 @@
+{
+  "run_id": "<slug>-YYYYMMDD-HHMM",
+  "slug": "<slug>",
+  "mode": "forward | new-edition | reverse-spec",
+  "project": "<из csdd.config.yml>",
+  "contour_version": "csdd-v3",
+  "repo_revisions": { "tms": "<sha>", "pro": "<sha>", "pdk": "<sha>", "base-adr": "<sha>" },
+  "stages": {
+    "intake": { "seconds": 0, "artifacts": [] },
+    "normalize": { "seconds": 0, "artifacts": [] },
+    "requirements": { "seconds": 0, "artifacts": [] },
+    "ft": { "seconds": 0, "artifacts": [] },
+    "adr_check": { "seconds": 0, "artifacts": [] },
+    "conflicts": { "seconds": 0, "artifacts": [] },
+    "spec": { "seconds": 0, "artifacts": [] }
+  },
+  "totals": {
+    "seconds": 0,
+    "tokens": 0,
+    "steps": 0,
+    "artifacts": 0,
+    "client_requirements": 0,
+    "requirements": 0,
+    "ft": 0,
+    "adr": 0,
+    "specs": 0,
+    "tickets": 0,
+    "conflicts": 0,
+    "conflicts_requiring_human": 0,
+    "not_checked": 0
+  },
+  "status": "running | completed | stopped"
+}

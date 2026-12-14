@@ -1,0 +1,34 @@
+[
+  {
+    "ticket_id": "TCK-SPEC-001-01",
+    "spec": "SPEC-001",
+    "epic": "SPEC-001",
+    "title": "Хранить время открытия смены в UTC (ISO-8601)",
+    "covers": ["RQ-002", "FR-002"],
+    "acceptance_criteria": ["AC-002-01", "AC-002-02"],
+    "affected_repos": ["tms"],
+    "repo_revisions": {"tms": "0f1e2d3c4b5a69788796a5b4c3d2e1f009182736"},
+    "context": {
+      "artifacts": ["specs/SPEC-001.md", "ft/FT.md", "adr/ADR-001-hranenie-vremeni.md"],
+      "code_evidence": ["tms-model/src/main/kotlin/Shift.kt:12"]
+    },
+    "launch_params": {"suggested_modules": ["tms-model", "tms-processing"]},
+    "depends_on": []
+  },
+  {
+    "ticket_id": "TCK-SPEC-001-02",
+    "spec": "SPEC-001",
+    "epic": "SPEC-001",
+    "title": "Закрытие смены по повторному приложению карты",
+    "covers": ["RQ-003", "FR-003"],
+    "acceptance_criteria": ["AC-003-01"],
+    "affected_repos": ["tms"],
+    "repo_revisions": {"tms": "0f1e2d3c4b5a69788796a5b4c3d2e1f009182736"},
+    "context": {
+      "artifacts": ["specs/SPEC-001.md", "ft/FT.md"],
+      "code_evidence": ["tms-processing/src/main/kotlin/OpenShiftHandler.kt:22"]
+    },
+    "launch_params": {"suggested_modules": ["tms-processing"]},
+    "depends_on": ["TCK-SPEC-001-01"]
+  }
+]

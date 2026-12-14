@@ -1,0 +1,42 @@
+[
+  {
+    "id": "RQ-001",
+    "clone_of": "RQ-C-001",
+    "normalized_text": "Открытие смены по карте водителя на терминале.",
+    "ears_text": "Когда водитель прикладывает карту к терминалу в начале смены, система должна открыть смену и связать её с этой картой.",
+    "changed_vs_source": false,
+    "change_reason": "",
+    "type": "functional",
+    "module_guess": "tms-processing",
+    "actors": ["водитель"],
+    "objects": ["смена", "карта"],
+    "dependencies": [],
+    "source_location": "ТЗ-2.1",
+    "repo_mapping": {
+      "tms": {"status": "matches", "evidence": ["tms-processing/src/main/kotlin/open/OpenShiftHandler.kt:41"]},
+      "pro": {"status": "missing", "evidence": []},
+      "pdk": {"status": "missing", "evidence": []}
+    },
+    "implementation_status": "already-covered"
+  },
+  {
+    "id": "RQ-002",
+    "clone_of": "RQ-C-002",
+    "normalized_text": "Время открытия смены хранится в UTC в формате ISO-8601 (уточнено после ответа заказчика на вопрос Q-01).",
+    "ears_text": "Система должна хранить время открытия смены в UTC в формате ISO-8601.",
+    "changed_vs_source": true,
+    "change_reason": "Заказчик подтвердил переход на единый формат времени компании (базовый ADR-0001); локальное время противоречило базовому решению.",
+    "type": "functional",
+    "module_guess": "tms-model",
+    "actors": [],
+    "objects": ["смена", "время"],
+    "dependencies": ["external:ADR-0001"],
+    "source_location": "ТЗ-2.2",
+    "repo_mapping": {
+      "tms": {"status": "conflict", "evidence": ["tms-model/src/main/kotlin/Shift.kt:12"]},
+      "pro": {"status": "missing", "evidence": []},
+      "pdk": {"status": "missing", "evidence": []}
+    },
+    "implementation_status": "contradicts-system"
+  }
+]

@@ -1,0 +1,47 @@
+[
+  {
+    "conflict_id": "CONF-02-001",
+    "type": "req-base-adr",
+    "req_a": "RQ-002",
+    "req_b": "adr:ADR-0001",
+    "fr": ["FR-002"],
+    "description": "Требование заказчика хранить локальное время терминала противоречит базовому ADR-0001 компании (все метки — UTC в ISO-8601).",
+    "severity": "blocker",
+    "route": "architecture-board",
+    "resolution_proposal": {
+      "options": [
+        {"option": "меняем требование: UTC в ISO-8601", "impact": "затрагивает модель смены и отображение", "cost": "3 дня", "decides": "владелец продукта"},
+        {"option": "подтверждаем ADR-0001", "impact": "требование заказчика корректируется", "cost": "0", "decides": "архитектор"},
+        {"option": "пересматриваем ADR-0001 (supersedes)", "impact": "затрагивает все проекты компании", "cost": "высокая", "decides": "архитектурный комитет"}
+      ],
+      "recommended": "меняем требование: UTC в ISO-8601",
+      "recommendation_reason": "Базовое решение действует на всю компанию; локальное время ломает сверки между системами."
+    },
+    "status": "open",
+    "decided_by": "",
+    "decision": "",
+    "decided_at": ""
+  },
+  {
+    "conflict_id": "CONF-02-002",
+    "type": "doubt-adr",
+    "req_a": "RQ-005",
+    "req_b": "adr:ADR-0002",
+    "fr": ["FR-007"],
+    "description": "Требование групповой смены выполнимо, но ограничение ADR-0002 продиктовано выведенной из эксплуатации прошивкой: ADR выглядит устаревшим.",
+    "severity": "major",
+    "route": "architecture-board",
+    "resolution_proposal": {
+      "options": [
+        {"option": "подтверждаем ADR-0002", "impact": "групповые смены остаются невозможны", "cost": "0", "decides": "архитектурный комитет"},
+        {"option": "пересматриваем ADR-0002 (supersedes)", "impact": "затрагивает драйвер карт на части парка", "cost": "2 недели", "decides": "архитектурный комитет"}
+      ],
+      "recommended": "пересматриваем ADR-0002 (supersedes)",
+      "recommendation_reason": "Ограничение относилось к прошивке до 3.1, выведенной из эксплуатации."
+    },
+    "status": "open",
+    "decided_by": "",
+    "decision": "",
+    "decided_at": ""
+  }
+]

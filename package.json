@@ -1,0 +1,40 @@
+{
+  "name": "dsh-csdd-analyst-v7",
+  "version": "7.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CSDD-аналитик СберТройки v7 одним бандлом: вкладка «Настройка репозиториев СберТройки» со встроенным Git-движком (Git устанавливать не нужно), подключение локальных папок, проверка доступности, выбор ветки, фоновая синхронизация, блокирующая проверка перед запуском и агентный пресет v7 с контуром «От ТЗ до спецификации»",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hubabuba2703/csdd-analyst-v7.git"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "presets/**",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "tests",
+    "icon.svg",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

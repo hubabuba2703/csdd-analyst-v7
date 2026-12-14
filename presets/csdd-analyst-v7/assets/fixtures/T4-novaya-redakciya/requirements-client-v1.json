@@ -1,0 +1,26 @@
+[
+  {
+    "id": "RQ-C-001",
+    "verbatim_text": "Система должна открывать смену по карте водителя, приложенной к терминалу.",
+    "source_point": "ТЗ-2.1",
+    "tz_version": "v1",
+    "immutable": true,
+    "open_question": false
+  },
+  {
+    "id": "RQ-C-002",
+    "verbatim_text": "Система должна хранить время открытия смены как локальное время терминала в формате ДД.ММ.ГГГГ ЧЧ:ММ.",
+    "source_point": "ТЗ-2.2",
+    "tz_version": "v1",
+    "immutable": true,
+    "open_question": false
+  },
+  {
+    "id": "RQ-C-004",
+    "verbatim_text": "Система должна выгружать отчёт по сменам в формате XLS по запросу.",
+    "source_point": "ТЗ-5.1",
+    "tz_version": "v1",
+    "immutable": true,
+    "open_question": false
+  }
+]

@@ -1,0 +1,66 @@
+# КОНФИГ ПРОЕКТА для агентного контура аналитика (CSDD v3)
+#
+# Где искать: `csdd.config.yml` в рабочей директории проекта или `.csdd/config.yml`.
+# Пресет не содержит путей и специфики проекта — всё здесь. Если файла нет,
+# используется встроенный профиль ТКП3 (этот же файл) с предупреждением в отчёте.
+
+project: ТКП3 / СберТройка ПРО
+artifacts_dir: csdd-work            # куда складываются артефакты прогона
+
+# ── Репозитории сверки (только чтение!) ─────────────────────────────────────
+# role: code      — код системы (модели, API, миграции, тесты)
+# role: base-adr  — базовый архитектурный репозиторий компании (базовые ADR)
+# role: prior-art — ранее выпущенные ФТ, ADR, спецификации, тесты проекта
+# revision: ""    — зафиксировать автоматически (git rev-parse HEAD)
+repos:
+  - id: tms
+    path: C:\Users\suhonenkov-gi\Projects\tkp3\TRY2\tms-domain
+    role: code
+    revision: ""
+    notes: терминалы — tms-common, tms-api, tms-model, tms-gate, tms-processing, tms-console
+
+  - id: pro
+    path: C:\Users\suhonenkov-gi\Projects\tkp3\TRY2\pro-domain
+    role: code
+    revision: ""
+    notes: НСИ и факты проходов — pro-common, pro-api, pro-model, pro-gate, pro-processing, pro-reports
+
+  - id: pdk
+    path: C:\Users\suhonenkov-gi\Projects\tkp3\TRY2\pdk
+    role: code
+    revision: ""
+    notes: мобильная касса PDK, этап 4
+
+  - id: base-adr
+    path: <путь к базовому архитектурному репозиторию компании>
+    role: base-adr
+    revision: ""
+    notes: >-
+      Обязательный слой сверки: базовые ADR действуют на всю компанию.
+      Если путь недоступен — сверка по нему получает статус «не проверено»
+      с причиной, а не выглядит как отсутствие функциональности.
+
+  - id: project-docs
+    path: <путь к репозиторию тонкого клиента проекта>
+    role: prior-art
+    revision: ""
+    notes: ранее выпущенные ФТ, ADR, SDD и тесты проекта
+
+# ── Маршруты подтверждения (кто решает) ────────────────────────────────────
+confirmation_routes:
+  ft: владелец продукта / аналитик
+  adr: архитектор
+  acceptance_criteria: тестировщик
+  adr_change: архитектурный комитет
+
+# ── Пины ───────────────────────────────────────────────────────────────────
+# Включать только после стабильной работы базового контура.
+pins:
+  enabled: false
+
+# ── Jira ───────────────────────────────────────────────────────────────────
+# В трекер уходит только понятная человеку картина; машинные данные живут
+# в tickets/tickets.json и в трекер не выгружаются.
+jira:
+  project: ""
+  push: false

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "CSDD SberTroika v7 — repositories and preset",
+    "description": "One bundle for the SberTroika CSDD analyst: the SberTroika repository settings page (Git or a local folder, Git wins, a bundled Git engine that needs no git.exe), availability checks, branch selection, background sync, a blocking check before a run, and the v7 agent preset without a path question.",
+    "detail": "docs/DETAIL.md"
+  }
+}

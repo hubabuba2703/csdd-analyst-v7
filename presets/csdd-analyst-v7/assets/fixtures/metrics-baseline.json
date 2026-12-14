@@ -1,0 +1,33 @@
+{
+  "run_id": "T1-etalon-20260101-0000",
+  "slug": "T1-etalon",
+  "mode": "forward",
+  "project": "эталонный прогон контура",
+  "contour_version": "csdd-v3",
+  "repo_revisions": { "base-adr": "fixture" },
+  "stages": {
+    "intake": { "seconds": 20, "artifacts": ["docs/intake-registry.md"] },
+    "normalize": { "seconds": 40, "artifacts": ["docs/ТЗ-v1-baseline.md"] },
+    "requirements": { "seconds": 120, "artifacts": ["requirements-client.json", "requirements.json"] },
+    "ft": { "seconds": 90, "artifacts": ["ft/FT.md"] },
+    "adr_check": { "seconds": 60, "artifacts": ["ft/ft-adr-consistency.md"] },
+    "conflicts": { "seconds": 50, "artifacts": ["conflicts.json"] },
+    "spec": { "seconds": 150, "artifacts": ["specs/SPEC-001.md"] }
+  },
+  "totals": {
+    "seconds": 530,
+    "tokens": 46000,
+    "steps": 17,
+    "artifacts": 22,
+    "client_requirements": 3,
+    "requirements": 2,
+    "ft": 3,
+    "adr": 2,
+    "specs": 1,
+    "tickets": 3,
+    "conflicts": 2,
+    "conflicts_requiring_human": 2,
+    "not_checked": 0
+  },
+  "status": "completed"
+}

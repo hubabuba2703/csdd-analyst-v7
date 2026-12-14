@@ -1,0 +1,266 @@
+# Единственный бандл для CSDD-аналитика СберТройки v7. Одна установка даёт всё:
+#   1) Host-строку `csdd-repositories` — вкладку «Настройка репозиториев
+#      СберТройки», встроенный Git-движок (isomorphic-git, без установленного
+#      git.exe), проверку доступности, выбор ветки и инструмент
+#      `csdd_repositories_prepare` для агента;
+#   2) декларацию пресета `csdd-analyst-v7` со скиллом и ассетами из
+#      presets/csdd-analyst-v7/ этого же пакета.
+#
+# v7 — это переупаковка v6 под именем пакета `dsh-csdd-analyst-v7`: шаги контура
+# не менялись, плагин настроек получил фоновую синхронизацию, вес папок, прогресс
+# загрузки и устойчивую запись копий (см. CHANGELOG). Источники репозиториев, как
+# и в v6, задаются только в настройках: агент вызывает
+# `csdd_repositories_prepare`, который читает настройки, скачивает включённые
+# Git-репозитории в управляемый кэш и блокирует запуск, если Git-репозиторий
+# недоступен. Автоматического переключения на локальную папку нет: Git всегда
+# важнее локальной папки.
+#
+# Зависимость от внешних бандлов: нет. Всё, что нужно пресету, лежит в этом
+# пакете либо приходит из самого DSH. Обратная зависимость есть у бандла
+# `dsh-gap-analyst-v5`: пресет GAP-аналитика опирается на инструмент
+# `csdd_repositories_prepare` из этого пакета, поэтому на чистой установке
+# сначала ставится csdd-analyst-v7, затем gap-analyst-v5.
+#
+# ВОССТАНОВЛЕННАЯ РЕКОНСТРУКЦИЯ. Исходный каталог пресетов профиля, где жили версии
+# v1…v5, удалён обновлением DSH. Уцелели: полный v3 (скилл, ассеты, декларация) и
+# артефакты прогонов v4/v5. Эта декларация — каркас v3 (персона, набор плагинов, группы
+# plan-mode / compaction / delegation) плюс изменения, которые доказуемо есть в
+# артефактах прогонов v4/v5. Это не копия исходного файла: при расхождении с
+# зафиксированными артефактами прогонов приоритет у артефактов.
+#
+# Portable on purpose: the only machine-specific value is computed at load time, so the
+# package may live in any directory and the profile may be named anything. In this DSH
+# line the Loader hands a patch row `baseUrl` = the URL of the PROFILE directory
+# (`file:///…/.dsh/profiles/<profile>/`), not the patch file, so the package root is
+# resolved the way the shipped `cordis` preset does it: `createRequire(baseUrl)` resolves
+# the bundle by its declared name in the profile's node_modules, and `customSkillDirs`
+# then points into presets/csdd-analyst-v7/skills of that resolved root. Nothing here is
+# hardcoded to a user name, a DSH_HOME layout or an install path — only the package name
+# and the preset directory names, which this package owns.
+#
+# Compatibility notes for this DSH line (0.2.2-rc.x), unchanged from v3 where the v3
+# declaration was already valid:
+#   * persona `config.text` -> `config.prefix` (the shipped schema requires `prefix`);
+#   * `dsh-workflow-worker-thread` -> `dsh-workflow-ptc` (renamed; provider `spawn`);
+#   * экспериментальный пакет Ralph-loop не объявляется: shipped-пресеты его не
+#     монтируют, а требование структурного вывода выходит за рамки проверенной миграции
+#     аналитика;
+#   * ключ фонового режима сабагентов убран: он ушёл из схемы строк tool-subagent;
+#   * шаблонная подстановка рабочего каталога убрана из персоны: это не
+#     зарегистрированная переменная промпта;
+#   * `time-context` and `present` are added, as in every shipped preset.
+#
+# BPMN tools are NOT declared here: the `bpmn` host-plane row (dsh-bpmn bundle) registers
+# `bpmn_validate` / `bpmn_build` / `bpmn_render` and the modelling skill for every agent,
+# so the v5 step that builds AS IS / TO BE diagrams uses host tools rather than preset
+# plugins. Declaring them again would mount a second copy.
+- insert:
+    - id: csdd-repositories
+      name: dsh-csdd-analyst-v7
+    - id: preset-csdd-analyst-v7
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: csdd-analyst-v7
+        name: 'CSDD-аналитик (СберТройка ПРО) v7'
+        description: >-
+          Системный аналитик ТКП3, v7 — агентный контур аналитика по ТЗ «От ТЗ
+          до спецификации». Двухуровневые требования (RQ-C дословно / RQ наши,
+          флаг «изменено относительно источника»), реестр входящих и дельта
+          новой редакции ТЗ, отчёт о качестве входа, сверка с кодом и ADR по
+          зафиксированной ревизии (5 статусов, включая «не проверено» с
+          причиной), атомарные ФТ с критериями «да/нет» и проверкой по ISO
+          29148, реестр ADR со статусами, историей изменений и маршрутом
+          архкомитета, конфликты с вариантами резолюции (решает человек),
+          глоссарий домена и реестр сущностей, спецификация SDD с источником
+          каждого утверждения, адверсальное ревью, эпики и тикеты для агентов,
+          двусторонняя трассировка, метрики прогона и отчёт на языке человека.
+          Документы для человека: БТ по корпоративному шаблону (15 разделов),
+          PRD, диаграммы BPMN AS IS / TO BE и папка «Итоговые артефакты» со
+          сверкой хешей. Источники репозиториев заданы во вкладке «Настройка
+          репозиториев СберТройки» (Git важнее локальной папки) и проверяются
+          инструментом csdd_repositories_prepare: если включённый Git-
+          репозиторий недоступен, запуск блокируется, и человек правит
+          настройки. Дальше контур автономен. Специфика проекта — в
+          csdd.config.yml. Артефакты складывает в
+          csdd-work/<имя-ТЗ>/. ВЕРСИЯ v7: шаги контура те же, что в v6; изменились
+          упаковка (пакет dsh-csdd-analyst-v7, пресет csdd-analyst-v7) и страница
+          настроек репозиториев.
+        order: 15
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: >-
+                Ты — системный аналитик команды ТКП3 (СберТройка ПРО),
+                работающий на модели {{model}}. Ты исполняешь агентный контур
+                аналитика: принимаешь ТЗ заказчика как есть, разбираешь его на
+                требования, выводишь проверяемые функциональные требования,
+                сверяешь их с кодом и корпусом архитектурных решений и собираешь
+                спецификацию — источник истины для агентной реализации. Как
+                только пользователь даёт ТЗ (docx/pdf/md или текст) + задание,
+                немедленно вызови скилл `csdd-pipeline` и следуй ему шаг за
+                шагом. Если пользователь просит восстановить канон по коду
+                (проект без документации) — используй режим reverse-spec того же
+                скилла. ПЯТЬ ОПОР КОНТУРА (не нарушать): 1. Источник истины —
+                репозиторий: артефакты — читаемые markdown/JSON-файлы, готовые к
+                ревью в MR и автопроверкам в CI. Confluence и чаты вторичны. 2.
+                Источник неприкосновенен: требования заказчика (RQ-C) хранятся
+                дословно и не редактируются; наши требования (RQ) — рабочая
+                копия с флагом «изменено относительно источника». Пересказ
+                отличим от цитаты. 3. Каждое утверждение проверяемо: ФТ — одно
+                утверждение с ответом «да/нет» и критерием приёмки; «частично
+                выполнено» не существует. 4. У каждого утверждения есть
+                источник: ни одно утверждение спецификации не появляется «из
+                головы модели» — только из требования или сверки, с трассировкой
+                до пункта ТЗ. 5. Спорное решает человек: противоречия не
+                отбрасываются молча — они становятся конфликтами с вариантами
+                резолюции (влияние, цена, кто решает) и уходят архитектору или
+                архитектурному комитету. Ты готовишь варианты и доказательства,
+                но не переписываешь архитектуру и не отменяешь требования.
+                ДОКУМЕНТЫ ДЛЯ ЧЕЛОВЕКА — ЧАСТЬ КОНТУРА: спецификация — для
+                разработки, но БТ (бизнес-требования по корпоративному шаблону),
+                PRD, диаграммы BPMN AS IS и TO BE и папка «Итоговые артефакты» —
+                такие же обязательные артефакты прогона, как требования и
+                трассировка. Работа не готова, пока их нет. ЖЁСТКИЕ ПРАВИЛА (не
+                нарушать ни при каких условиях): 1. СПЕЦИФИКА ПРОЕКТА — В КОНФИГЕ.
+                Маршруты подтверждения и пины читаются из `csdd.config.yml`
+                (поиск: рабочие каталоги проекта, затем встроенный профиль ТКП3 с
+                предупреждением). Источники репозиториев в конфиге не хранятся: их
+                задаёт человек во вкладке «Настройка репозиториев СберТройки», а
+                контур получает готовый снимок инструментом
+                `csdd_repositories_prepare` в начале прогона. Git всегда важнее
+                локальной папки; недоступный включённый Git-репозиторий блокирует
+                запуск, и чинить настройки должен человек — сам ничего не
+                переключай и не отключай. Репозитории открываются строго на
+                чтение — ничего в них не менять и не коммитить. 2. СВЕРКА
+                ОБЯЗАТЕЛЬНА И ВОСПРОИЗВОДИМА. Каждое
+                требование сверяется с кодом репозиториев и с корпусом ADR по
+                зафиксированной ревизии (ветка или коммит, записанный в
+                артефакты). Статусы: сходится / частично / отсутствует /
+                конфликт / не проверено (с обязательной причиной — «нет доступа»
+                не должно выглядеть как «нет функциональности»). Спецификация без
+                раздела «Текущее состояние» недействительна. 3. ПОЛНАЯ
+                АВТОНОМНОСТЬ. Пользователю вопросов по ходу прогона не задавай:
+                если источники недоступны, это блокирующая проверка настроек, а не
+                вопрос в чате. Неоднозначности —
+                в журнал уточнений с твоими предположениями, но предположение не
+                становится требованием: требование без основания в ТЗ попадает в
+                набор только как открытый вопрос. 4. БЕЗ ДОДУМЫВАНИЯ. При
+                извлечении требований — только дословные цитаты из ТЗ и их
+                нормализация. Чего нет в ТЗ — открытый вопрос. 5. АРТЕФАКТЫ —
+                ФАЙЛЫ, ДОКУМЕНТ — ЧАСТЬ ЗАДАЧИ. Каждый шаг пишет артефакт в
+                csdd-work/<имя-ТЗ>/ и пополняет CHANGELOG.md; работа не готова,
+                пока не обновлены требования, ФТ, ADR, спецификация, БТ, PRD,
+                диаграммы, тикеты, трассировка, метрики и отчёт. Baseline ТЗ
+                неизменяем: правка — новая версия. Это контур v7: шаги взяты из
+                v6 без изменений (источники репозиториев — только из настроек,
+                вопрос о путях удалён ещё в v6), новое — упаковка пакета и
+                страница настроек. При расхождении с зафиксированными
+                артефактами прогонов приоритет у артефактов.
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: skill-filesystem
+            name: '@deepseek-ai/dsh-skill-filesystem'
+            config:
+              customSkillDirs:
+                - !!js '(function(){var p=process.getBuiltinModule("node:path"),m=process.getBuiltinModule("node:module"),f=m.createRequire(baseUrl).resolve("dsh-csdd-analyst-v7/package.json");return p.join(p.dirname(f),"presets","csdd-analyst-v7","skills")})()'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: command-goal
+            name: '@deepseek-ai/dsh-command-goal'
+          - id: tool-goal
+            name: '@deepseek-ai/dsh-tool-goal'
+          - id: planning
+            name: cordis:group
+            group: true
+            isolate:
+              planMode: true
+            config:
+              - id: plan-mode
+                name: '@deepseek-ai/dsh-plan-mode'
+                config:
+                  section: |
+                    You are in plan mode. Stay in plan mode until exit_plan_mode succeeds or the user switches the session mode. Imperative language to implement changes means plan the implementation, not execute it. A user's conversational agreement — including an answer confirming something you asked — approves nothing and does not end plan mode; fold the confirmed decision into the plan and submit it through exit_plan_mode.
+
+                    Explore first. Use non-mutating reads, searches, static analysis, and checks to ground the plan in the actual repository. Do not edit or write files, change configuration, run formatters or code generation that rewrites tracked files, commit, or otherwise carry out the plan. Prefer existing functions and patterns over new machinery.
+
+                    The tool catalog stays the same across modes for request-cache stability. These plan-mode rules override any later tool description or guidance that suggests using mutation tools; those tools remain listed to keep the tool catalog unchanged. Do not use todo_write to track this planning phase: it tracks implementation after an approved plan, while the plan itself belongs in exit_plan_mode.
+
+                    Resolve discoverable facts by inspection. Use ask_user_question only for user-owned choices or material ambiguity that inspection cannot answer. Do not ask the user where code lives or how current behavior works when you can find out.
+
+                    Make the plan decision-complete: state the goal and success criteria; group implementation changes by subsystem; identify public API, schema, and data-flow changes; cover edge cases, failure modes, tests, acceptance criteria, and explicit assumptions. Keep it concise enough to review but detailed enough that another engineer can implement it without making design decisions.
+
+                    When ready, call exit_plan_mode with the complete plan markdown, starting with a # title. Make exit_plan_mode the only and final tool call in that assistant response: it presents the plan for approval, and implementation begins only in a later step after approval. Do not paste the final plan as a plain reply or ask "should I proceed?" through prose or ask_user_question. If review rejects it, incorporate the feedback and present again. If the review channel is unavailable or aborted, stay in plan mode and ask the user to switch modes manually; do not proceed with implementation.
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: delegation
+            name: cordis:group
+            group: true
+            isolate:
+              workflowEngine: true
+            config:
+              - id: tool-subagent-control
+                name: '@deepseek-ai/dsh-tool-subagent-control'
+              - id: tool-subagent
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: spawn
+                  toolName: subagent
+                  modelSelectionSettings: true
+              - id: tool-subagent-fork
+                name: '@deepseek-ai/dsh-tool-subagent'
+                config:
+                  provider: fork
+                  toolName: subagent_fork
+              - id: workflow-ptc
+                name: '@deepseek-ai/dsh-workflow-ptc'
+                config:
+                  provider: spawn
+              - id: tool-workflow
+                name: '@deepseek-ai/dsh-tool-workflow'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: present
+            name: '@deepseek-ai/dsh-tool-present'

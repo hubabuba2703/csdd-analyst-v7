@@ -1,0 +1,33 @@
+{
+  "run_id": "asuop-herson-20260101-1200",
+  "slug": "asuop-herson",
+  "mode": "forward",
+  "project": "ТКП3 / СберТройка ПРО",
+  "contour_version": "csdd-v3",
+  "repo_revisions": { "tms": "0f1e2d3c4b5a69788796a5b4c3d2e1f009182736" },
+  "stages": {
+    "intake": { "seconds": 20, "artifacts": ["docs/intake-registry.md"] },
+    "normalize": { "seconds": 40, "artifacts": ["docs/ТЗ-v1-baseline.md", "docs/chunks.md"] },
+    "requirements": { "seconds": 120, "artifacts": ["requirements-client.json", "requirements.json"] },
+    "ft": { "seconds": 90, "artifacts": ["ft/FT.md"] },
+    "adr_check": { "seconds": 60, "artifacts": ["ft/ft-adr-consistency.md", "adr/adr-registry.md"] },
+    "conflicts": { "seconds": 50, "artifacts": ["conflicts.json"] },
+    "spec": { "seconds": 150, "artifacts": ["specs/SPEC-001.md"] }
+  },
+  "totals": {
+    "seconds": 530,
+    "tokens": 52000,
+    "steps": 18,
+    "artifacts": 24,
+    "client_requirements": 3,
+    "requirements": 3,
+    "ft": 3,
+    "adr": 2,
+    "specs": 1,
+    "tickets": 2,
+    "conflicts": 2,
+    "conflicts_requiring_human": 2,
+    "not_checked": 1
+  },
+  "status": "completed"
+}
