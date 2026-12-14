@@ -1267,14 +1267,29 @@ window.__ModuleLoader__.load({
     const RUN_ROLES = { code: 'код', 'base-adr': 'базовые ADR', 'prior-art': 'ранее выпущенное' };
 
     const RUN_STYLE = `
-/* Dock: the chip and the manual switch sit at the right edge of the chat row. */
+/* Dock: the chip starts on the input card's left edge and the manual switch ends
+   on its right edge — the card's borders, not the chat column's. The slot
+   conversation.input.dock is as wide as the conversation column, while the card
+   is the composer's own width, so the dock copies the card's geometry instead of
+   stretching across the slot: the same side clearance as padding, then the
+   card's cap (--dsh-composer-card-max-width) centred by auto margins. The row is
+   therefore exactly as wide as the input field, and the same nesting keeps the
+   two in step in the docked, hero and embedded occurrences. */
 .csddrun-dock {
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
-  /* Full-width row with right-aligned content: the slot host does not have to be
-     a flex container for the chip to sit at the right edge of the composer. */
-  width: 100%; max-width: 100%; box-sizing: border-box;
+  box-sizing: border-box;
+  width: 100%;
   padding: 0 var(--dsh-composer-side-clearance, 16px);
   font-size: 12.5px; line-height: 18px;
+}
+/* One row across the input card: the chip on the left, the manual switch pushed
+   to the right edge of the same row. */
+.csddrun-dock-row,
+.csddrun-dock-error {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--dsh-composer-card-max-width, 100%);
+  margin-inline: auto;
 }
 .csddrun-dock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-start; }
 .csddrun-chip {
@@ -1293,7 +1308,10 @@ window.__ModuleLoader__.load({
 }
 .csddrun-manual input { flex: none; width: 14px; height: 14px; margin: 0; accent-color: #1f6feb; cursor: pointer; }
 .csddrun-manual input:disabled { cursor: default; }
-.csddrun-dock-error { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-state-error-primary); }
+/* In the dock the switch owns the right end of the row (the window header keeps
+   its own grouping, so this is scoped to the dock row). */
+.csddrun-dock-row .csddrun-manual { margin-inline-start: auto; }
+.csddrun-dock-error { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-state-error-primary); }
 
 /* Window: a sheet of the chat column, never wider than it. */
 .csddrun-backdrop { position: fixed; inset: 0; z-index: 9000; background: var(--dsw-alias-bg-mask-1, rgba(0, 0, 0, 0.4)); }

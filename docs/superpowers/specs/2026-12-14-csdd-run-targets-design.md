@@ -98,8 +98,12 @@ POST-маршрут рядом с существующим `/csdd-repositories`;
 | `csdd-run-dialog` | `shell.overlay` | окно со списком карточек |
 
 Показ — только в сессиях с пресетом `csdd-analyst-v7` (поле `agentPreset` проекции
-сессии, как в GAP). Размещение — в строке над полем ввода, содержимое прижато
-вправо (`margin-left: auto`), чтобы чип и тумблер стояли у правого края чата.
+сессии, как в GAP). Размещение — в строке над полем ввода, по границам **самого
+поля ввода**: слот `conversation.input.dock` шире композера, поэтому док берёт
+боковой отступ композера как `padding`, а строку ограничивает
+`max-width: var(--dsh-composer-card-max-width)` и центрирует
+`margin-inline: auto`. В строке текст чипа и «Выбрать» прижаты влево, тумблер —
+вправо (`margin-inline-start: auto` на `.csddrun-dock-row .csddrun-manual`).
 
 Состояние клиента: `{ sessionId, cards, selected, manual, open, draft, error, loading, saving }`.
 Окно **перечитывает** `state` при каждом открытии и при смене сессии — вылеченный в
