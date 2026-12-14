@@ -364,6 +364,8 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M3.4 10.6V3.4h7.2' }),
         );
       if (props.name === 'loading') return h('svg', box, h('path', { d: 'M8 2.4a5.6 5.6 0 1 0 5.6 5.6' }));
+      if (props.name === 'close')
+        return h('svg', box, h('path', { d: 'M3.6 3.6l8.8 8.8' }), h('path', { d: 'M12.4 3.6l-8.8 8.8' }));
       return null;
     }
 
@@ -1285,8 +1287,11 @@ window.__ModuleLoader__.load({
 .csddrun-chip-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .csddrun-chip-value.is-muted { font-weight: 500; color: var(--dsw-alias-label-secondary); }
 .csddrun-chip-value.is-error { color: var(--dsw-alias-state-error-primary); }
-.csddrun-manual { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; color: var(--dsw-alias-label-primary); }
-.csddrun-manual input { width: 14px; height: 14px; margin: 0; accent-color: #1f6feb; cursor: pointer; }
+.csddrun-manual {
+  display: inline-flex; flex: none; align-items: center; gap: 6px;
+  white-space: nowrap; cursor: pointer; color: var(--dsw-alias-label-primary);
+}
+.csddrun-manual input { flex: none; width: 14px; height: 14px; margin: 0; accent-color: #1f6feb; cursor: pointer; }
 .csddrun-manual input:disabled { cursor: default; }
 .csddrun-dock-error { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-state-error-primary); }
 
@@ -1304,8 +1309,12 @@ window.__ModuleLoader__.load({
 }
 .csddrun-dialog:focus { outline: none; }
 .csddrun-dialog *, .csddrun-dialog *::before, .csddrun-dialog *::after { box-sizing: border-box; }
-.csddrun-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.csddrun-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 22px; }
+.csddrun-head { display: flex; align-items: center; gap: 10px; }
+.csddrun-head-actions { display: flex; flex: none; align-items: center; gap: 8px; margin-inline-start: auto; }
+.csddrun-title {
+  flex: 1 1 auto; min-width: 0; margin: 0;
+  font-size: 14px; font-weight: 600; line-height: 22px; overflow-wrap: break-word;
+}
 .csddrun-note { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 17px; }
 .csddrun-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .csddrun-card {
@@ -1586,7 +1595,7 @@ window.__ModuleLoader__.load({
       const text = store.manual
         ? 'вручную'
         : selectedCount === 0
-          ? `все включённые (${enabledCount})`
+          ? `не выбрано`
           : `${selectedCount} из ${enabledCount}`;
       const shown = failed ? 'не удалось прочитать' : busy ? 'загрузка…' : text;
       const valueClass = failed
@@ -1793,21 +1802,32 @@ window.__ModuleLoader__.load({
             { className: 'csddrun-head' },
             h('h2', { className: 'csddrun-title' }, 'Репозитории для прогона'),
             h(
-              'label',
-              { className: 'csddrun-manual', title: 'Отключить настройки и задать репозитории в чате' },
-              h('input', {
-                type: 'checkbox',
-                checked: draft.manual,
-                disabled: busy,
-                'aria-label': 'Ручной ввод',
-                onChange: (event) => update({ manual: event.target.checked }),
-              }),
-              'Ручной ввод',
-            ),
-            h(
-              'button',
-              { type: 'button', className: 'csddrun-iconbtn', title: 'Закрыть окно', disabled: busy, onClick: closeRunDialog },
-              h(IconGlyph, { name: 'close' }),
+              'div',
+              { className: 'csddrun-head-actions' },
+              h(
+                'label',
+                { className: 'csddrun-manual', title: 'Отключить настройки и задать репозитории в чате' },
+                h('input', {
+                  type: 'checkbox',
+                  checked: draft.manual,
+                  disabled: busy,
+                  'aria-label': 'Ручной ввод',
+                  onChange: (event) => update({ manual: event.target.checked }),
+                }),
+                'Ручной ввод',
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'csddrun-iconbtn',
+                  title: 'Закрыть окно',
+                  'aria-label': 'Закрыть',
+                  disabled: busy,
+                  onClick: closeRunDialog,
+                },
+                h(IconGlyph, { name: 'close' }),
+              ),
             ),
           ),
           draft.manual
